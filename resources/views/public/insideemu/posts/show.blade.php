@@ -2,6 +2,7 @@
 @section('title'){{ isset($post) ? $post->title : 'Post not available' }} @stop
 
 @section('addthisMeta')
+@isset($post)
 <meta property="og:type" content="website" />
 <meta property="og:url" content="{{trim(Request::fullUrl())}}" />
 <meta property="og:title" content="{{trim($post->title)}}" />
@@ -17,6 +18,7 @@
 <meta property="og:image:width" content="150" />
 <meta property="og:image:height" content="150" />
 @endif
+@endisset
 @endsection
 
 @section('content')
@@ -71,9 +73,11 @@
     </div>
   </div>
 </div>
+@isset($sidePosts)
 <div id="more-stories-bar">
   @include('public.components.insideemu_sideblock', ['sideitems' => $sidePosts])
 </div>
+@endisset
 @endsection
 @section('footer-vendor')
 @parent

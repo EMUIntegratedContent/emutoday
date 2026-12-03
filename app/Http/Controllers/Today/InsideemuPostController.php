@@ -24,7 +24,7 @@ class InsideemuPostController extends Controller
 			// Make sure this post is live
 			$live = $post->postIsLive();
 			if(!$live) {
-				return view('public.insideemu.posts.show', []);
+				return response()->view('public.insideemu.posts.show', [], 404);
 			}
 
 			$idea = $post->idea;

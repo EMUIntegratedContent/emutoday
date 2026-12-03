@@ -24,12 +24,14 @@ class MediaHighlightController extends Controller
      */
     public function index(Request $request)
     {
-        $perPage = $request->get('perpage', 20);
+        // Bad values in the URL (text, 0, huge numbers) fall back to something usable
+        $perPage = $request->integer('perpage', 20);
+        $perPage = $perPage > 0 ? min($perPage, 1000) : 20;
         $searchterm = $request->get('q');
         $searchTag = $request->get('tag', null);
 
         // Get current page number
-        $page = $request->get('page', 1);
+        $page = min(max($request->integer('page', 1), 1), 100000);
         // Calculate the offset for current page
         $offset = $perPage * ($page - 1);
 
