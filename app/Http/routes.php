@@ -275,7 +275,7 @@ Route::group(['prefix' => 'api', 'middleware' => ['bindings','noindex']], functi
   });
 
   Route::get('taglist/{id}', function ($id) {
-    $tags = Story::find($id)->tags()->select('name', 'id as value')->get();
+    $tags = Story::findOrFail($id)->tags()->select('name', 'id as value')->get();
 
     return $tags;
   });

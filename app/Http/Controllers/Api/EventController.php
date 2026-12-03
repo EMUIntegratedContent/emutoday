@@ -167,6 +167,12 @@ class EventController extends ApiController
 	 */
 	public function store(Request $request)
 	{
+		// This is called by the form in the background, where a redirect to the CAS login page can't work.
+		// Tell the form that the login expired instead.
+		if (!Cas::isAuthenticated()) {
+			return $this->setStatusCode(401)->respondWithError('Your login has expired. Please log in again.');
+		}
+
 		// Conditional validation of related link text
 		if ($request->get('related_link_1') != '') {
 			$related_text_rules_1 = 'required';
@@ -225,8 +231,6 @@ class EventController extends ApiController
 
 		// Build record if Valid
 		if ($validation->passes()) {
-			Cas::authenticate(); //run authentication before calling cas->user
-
 			$event = new Event;
 
 			// If the user's email is present in the User table, save the user's id in the cea_events.user_id field
@@ -292,22 +296,6 @@ class EventController extends ApiController
 			}
 
 			if ($event->save()) { // Record successfully stored
-				// Send event has been submitted email
-				$to = "calendar_events@emich.edu";
-				$subject = $event->submitter . "@emich.edu has submitted the following new calendar event:";
-				$message = $event->submitter . "@emich.edu has submitted the following new calendar event:\n\n" .
-					"$event->title\nhttps://today.emich.edu/admin/event/$event->id/edit\n\n" .
-					"https://today.emich.edu/admin/event/queue";
-				$fromAddress = Cas::user() . '@emich.edu';
-				Mail::raw($message, function ($mail) use ($to, $subject, $fromAddress) {
-					$mail->to($to);
-					$mail->from($fromAddress);
-					$mail->replyTo($fromAddress);
-					$mail->subject($subject);
-				});
-
-
-
 				// Make event categories and mini calendars
 
 				// Add or remove LBC Approved Events category based on lbc_approved field CP 10/5/25.
@@ -333,9 +321,38 @@ class EventController extends ApiController
 
 				// Save and return
 				$event->save();
+				$this->sendSubmittedEmail($event);
+
 				return $this->setStatusCode(201)
 					->respondSavedWithData($createMessage, ['record_id' => $event->id]);
 			}
+		}
+	}
+
+	/**
+	 * Tell the calendar admins that an event was submitted. The event is already saved at this point, so a mail
+	 * failure is logged instead of being shown to the submitter as a failed submission.
+	 *
+	 * @param Event $event
+	 */
+	private function sendSubmittedEmail(Event $event): void
+	{
+		$to = "calendar_events@emich.edu";
+		$fromAddress = $event->submitter . '@emich.edu';
+		$subject = "$fromAddress has submitted the following new calendar event:";
+		$message = "$fromAddress has submitted the following new calendar event:\n\n" .
+			"$event->title\nhttps://today.emich.edu/admin/event/$event->id/edit\n\n" .
+			"https://today.emich.edu/admin/event/queue";
+
+		try {
+			Mail::raw($message, function ($mail) use ($to, $subject, $fromAddress) {
+				$mail->to($to);
+				$mail->from($fromAddress);
+				$mail->replyTo($fromAddress);
+				$mail->subject($subject);
+			});
+		} catch (\Throwable $e) {
+			report($e);
 		}
 	}
 

@@ -6,8 +6,21 @@
 				<div v-if="formMessage.isOk" :class="calloutSuccess">
 					<h5>{{ formMessage.msg }}</h5>
 				</div>
-				<div v-if="formMessage.isErr" :class="calloutFail">
-					<h5>There are errors.</h5>
+				<div v-if="formMessage.isErr" :class="calloutFail" role="alert">
+					<h5>{{ submitError ? submitError.title : "There are errors." }}</h5>
+					<template v-if="submitError">
+						<p v-if="submitError.loginExpired">
+							<a href="/calendar/event/form" target="_blank" rel="noopener"
+								>Log in again in a new tab</a
+							>, then come back to this page and submit. Your entries are still
+							here.
+						</p>
+						<ul v-if="submitError.messages.length">
+							<li v-for="message in submitError.messages" :key="message">
+								{{ message }}
+							</li>
+						</ul>
+					</template>
 				</div>
 				<div v-if="record.is_canceled == 1" :class="calloutFail">
 					<h5>This event has been canceled.</h5>
@@ -140,6 +153,9 @@
 								type="text"
 								readonly="readonly"
 							/>
+							<p v-if="formErrors.location" class="help-text invalid">
+								Please choose a building.
+							</p>
 						</template>
 						<template v-else>
 							<label
@@ -314,6 +330,9 @@
 						:multiple="true"
 						placeholder="Select related categories..."
 					></v-select>
+					<p v-if="formErrors.categories" class="help-text invalid">
+						Please choose at least one category.
+					</p>
 				</div>
 				<!-- /.form-group -->
 			</div>
@@ -686,6 +705,9 @@
 							</div>
 							<!-- /. input-group -->
 						</div>
+						<p v-if="formErrors.cost" class="help-text invalid">
+							Please enter a cost, or check Free.
+						</p>
 					</div>
 					<!-- /.md8col -->
 				</div>
@@ -1328,6 +1350,7 @@ import flatpickr from "vue-flatpickr-component"
 import "flatpickr/dist/flatpickr.css"
 import vSelect from "vue-select"
 import "vue-select/dist/vue-select.css"
+import { describeSubmitError } from "../utils/submitError.mjs"
 
 export default {
 	components: {
@@ -1440,7 +1463,8 @@ export default {
 				msg: ""
 			},
 			formInputs: {},
-			formErrors: {}
+			formErrors: {},
+			submitError: null
 		}
 	},
 	created() {
@@ -1845,6 +1869,7 @@ export default {
 			e.preventDefault()
 			this.formMessage.isOk = false
 			this.formMessage.isErr = false
+			this.submitError = null
 
 			if (confirm("Would you like to cancel this event?") == true) {
 				$("html, body").animate({ scrollTop: 0 }, "fast")
@@ -1877,6 +1902,7 @@ export default {
 			e.preventDefault()
 			this.formMessage.isOk = false
 			this.formMessage.isErr = false
+			this.submitError = null
 
 			$("html, body").animate({ scrollTop: 0 }, "fast")
 
@@ -1918,8 +1944,8 @@ export default {
 				.catch((e) => {
 					this.formMessage.isOk = false
 					this.formMessage.isErr = true
-					//error callback
-					this.formErrors = e.response.data.error.message
+					this.submitError = describeSubmitError(e)
+					this.formErrors = this.submitError.fieldErrors
 				})
 		},
 		convertToSlug: function (value) {

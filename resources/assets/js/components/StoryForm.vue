@@ -638,6 +638,10 @@ export default {
     },
 
     fetchCurrentTags () {
+      // A new story doesn't have an id (or tags) yet
+      if (!this.currentRecordId) {
+        return
+      }
       this.$http.get('/api/taglist/' + this.currentRecordId)
       .then((response) => {
         this.tags = response.data;

@@ -1,10 +1,14 @@
 import { createApp } from "vue"
 import EventForm from "./components/EventForm"
 import axios from "axios"
+import { csrfHeaders } from "./utils/csrfHeaders.mjs"
 
 // Remember the token we created in the <head> tags? Get it here.
 const CSRFToken = document.querySelector('meta[name="_token"]').getAttribute('content')
-axios.defaults.headers.common['X-CSRF-TOKEN'] = CSRFToken
+axios.interceptors.request.use((config) => {
+    Object.assign(config.headers, csrfHeaders(document.cookie, CSRFToken))
+    return config
+})
 
 const app = createApp({
     components: { EventForm }
