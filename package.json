@@ -17,7 +17,7 @@
 		"test:js": "node --test \"tests/js/*.test.mjs\""
 	},
 	"devDependencies": {
-		"axios": "^1.20.0",
+		"axios": "^1.22.0",
 		"browser-sync": "^3.0.4",
 		"browser-sync-webpack-plugin": "^2.4.0",
 		"cross-env": "^5.2.1",
